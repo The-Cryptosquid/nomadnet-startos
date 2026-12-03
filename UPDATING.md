@@ -28,7 +28,7 @@ curl -sL https://github.com/tsl0922/ttyd/releases/download/<tag>/SHA256SUMS | gr
 
 1. Set `NOMADNET_VERSION` in `Dockerfile`.
 2. Set the version in `startos/versions/current.ts` to the same upstream version (e.g.
-   `1.5.1:0`).
+   `1.5.2:0`).
 3. Check that upstream's config handling still matches what `startos/init/seedConfig.ts`
    and `startos/actions/nodeSettings.ts` rely on: the module constant
    `nomadnet.NomadNetworkApp.__default_nomadnet_config__`, and the `[node]` keys
