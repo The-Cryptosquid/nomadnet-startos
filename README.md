@@ -36,6 +36,7 @@ The icon is the Reticulum project logo; Nomad Network itself publishes no logo.
 - [Health Checks](#health-checks)
 - [Backups and Restore](#backups-and-restore)
 - [Limitations and Differences](#limitations-and-differences)
+- [Package Signing](#package-signing)
 - [Quick Reference for AI Consumers](#quick-reference-for-ai-consumers)
 
 ---
@@ -166,6 +167,10 @@ After a restore the node comes back with the same addresses. Path tables age out
 7. Pages served from NextExplorer are read-only to Nomad Network: edit them in NextExplorer. The text UI's **My Node** editor can open them but cannot save. Pages added or removed in NextExplorer appear after the rescan interval; edits to existing pages are read on every request.
 8. Dynamic pages (executable files) run only if the file has its executable bit set; keep them in the built-in pages folder if you need them.
 9. Upstream is a public mirror that does not take issues or offer support; bugs in Nomad Network itself have nowhere to be reported.
+
+## Package Signing
+
+Builds of this package that I publish on the Cryptosquid Registry are signed with my StartOS package signing key (Ed25519). The key, with a signature of it by my Cryptosquid GPG key and instructions to verify it, is at [The-Cryptosquid/The-Cryptosquid](https://github.com/The-Cryptosquid/The-Cryptosquid#startos-package-signing-key). Builds from Start9's Community registries are signed by Start9, not by this key.
 
 ---
 
