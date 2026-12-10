@@ -72,7 +72,7 @@ export const nodeInfo = sdk.Action.withoutInput(
       effects,
       { imageId: 'nomadnet' },
       sdk.Mounts.of().mountVolume({
-        volumeId: 'main',
+        volume: sdk.volumes.main,
         subpath: null,
         mountpoint: '/data',
         readonly: true,
