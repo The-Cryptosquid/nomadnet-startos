@@ -3,6 +3,18 @@ import { sdk } from '../sdk'
 
 const localSite = { selection: 'local' as const, value: {} }
 
+export const siteRescan = { default: 5, min: 1, max: 1440 }
+
+const externalSiteShape = z.looseObject({
+  pagesFolder: z.string(),
+  filesFolder: z.string().nullable().catch(null),
+  refreshMinutes: z
+    .number()
+    .int()
+    .min(siteRescan.min)
+    .catch(siteRescan.default),
+})
+
 const siteShape = z
   .union([
     z.looseObject({
@@ -11,23 +23,16 @@ const siteShape = z
     }),
     z.looseObject({
       selection: z.literal('nextexplorer'),
-      value: z.looseObject({
-        pagesFolder: z.string(),
-        filesFolder: z.string().nullable().catch(null),
-        refreshMinutes: z.number().int().min(1).catch(5),
-      }),
+      value: externalSiteShape,
     }),
     // Folders in a StartOS shared volume granted to Nomad Network: the grant's
     // stable id, its name when chosen (for messages; the live name wins when
     // known) and the folders inside it.
     z.looseObject({
       selection: z.literal('shared'),
-      value: z.looseObject({
+      value: externalSiteShape.extend({
         volumeId: z.string(),
         volumeName: z.string(),
-        pagesFolder: z.string(),
-        filesFolder: z.string().nullable().catch(null),
-        refreshMinutes: z.number().int().min(1).catch(5),
       }),
     }),
   ])
@@ -41,6 +46,7 @@ const shape = z.looseObject({
 })
 
 export type Site = z.infer<typeof siteShape>
+export type ExternalSiteSettings = z.infer<typeof externalSiteShape>
 
 export const storeJson = FileHelper.json(
   { base: sdk.volumes.main, subpath: './store.json' },

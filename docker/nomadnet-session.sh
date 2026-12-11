@@ -6,9 +6,7 @@ set -eu
 
 SESSION=nomadnet
 
-# Website folders the config points at but StartOS could not mount (NextExplorer
-# missing, or the folder deleted there). An empty folder serves an empty site;
-# a missing one would crash nomadnet at startup. Mounted ones already exist.
+# Nomad Network needs a readable directory even when an external mount fails.
 for dir in ${SITE_DIRS:-}; do
   mkdir -p "$dir"
 done

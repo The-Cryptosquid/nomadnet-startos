@@ -65,7 +65,9 @@ A shared volume is a folder on the server, an attached drive or a network share 
 3. Run **Website Source**, choose **Shared volume**, pick the volume and enter the folder paths inside it, for example `nomadnet/pages`.
 4. Save. Nomad Network restarts and serves your pages from that folder.
 
-Edits and new pages show up as described above. If the drive or share goes offline, or you remove Nomad Network's access, your node keeps running but serves an empty site until the volume is back; the **Website** check on the service page says why. The volume is backed up on its own in StartOS backups, not with Nomad Network.
+Edits and new pages show up as described above. Shared-volume pages are static: Nomad Network doesn't run files or follow symbolic links in those folders. Keep any dynamic pages in the built-in pages folder.
+
+If the drive or share goes offline, or you remove Nomad Network's access, your node keeps running but serves an empty site until the volume is back; the **Website** check on the service page says why. The volume is backed up on its own in StartOS backups, not with Nomad Network.
 
 ### Actions
 
