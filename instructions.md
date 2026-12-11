@@ -42,6 +42,10 @@ Point your other Reticulum apps (Sideband, Columba, MeshChat, or Nomad Network o
 
 If you publish this service through a tunnel to keep your home IP private, send its outbound traffic through that tunnel too. Otherwise the nodes and entry points your server connects to see your home IP. If you use the tunnel for another reason, such as a port your router can't forward, there is nothing to change.
 
+### Connecting through Reticulum Network
+
+If Reticulum Network is installed on this server, run **Reticulum Network** and turn on **Connect to Reticulum Network on This Server**. Your node then reaches everything Reticulum Network is connected to: its peers, the nodes it discovers and your other servers. The interfaces you set up in Nomad Network stay as they are, and you can manage the server's connections in one place, in Reticulum Network.
+
 ### Hosting pages and files
 
 Your node serves what you put in its pages and files folders. Open **My Node** in the Web Terminal to write pages in the built-in page editor. The Guide covers the page format (micron) and dynamic pages.
@@ -74,6 +78,7 @@ If the drive or share goes offline, or you remove Nomad Network's access, your n
 - **Node Information** — see and copy your display name, your LXMF address (for people to message you), and your node's name, address, and propagation node address.
 - **Node Settings** — set your node's name, turn hosting or the propagation node on or off, and cap how much disk space stored messages may use. Saving restarts Nomad Network if it is running, which briefly disconnects the Web Terminal.
 - **Website Source** — serve your pages and files from folders in NextExplorer or a shared volume, or switch back to the built-in folders.
+- **Reticulum Network** — connect Nomad Network to the Reticulum Network service on this server. Saving restarts Nomad Network if it is running.
 - **Reset Web Terminal Password** — generate a new password. The old one stops working right away, and Nomad Network restarts if it is running, which briefly disconnects the Web Terminal.
 - **Reset Network Configuration** — use this if an interface change stops Nomad Network from starting. It puts the default network settings back, removes every interface you added, and restarts. Your identity, conversations, pages, and files are kept.
 

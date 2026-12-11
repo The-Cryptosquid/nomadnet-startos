@@ -99,6 +99,13 @@ const dict = {
   'The shared volume ${volume} is offline, so your node serves an empty site. It is served again once its drive or network share is back.': 81,
   'Could not mount "${folder}" from the shared volume ${volume}. Check the folder path and grant, then restart Nomad Network.': 82,
   'Mounted pages from the shared volume ${volume}: ${folder}': 83,
+  // Reticulum Network on this server
+  'Connect to Reticulum Network on This Server': 84,
+  'Add Reticulum Network, installed on this server, as one of Nomad Network’s interfaces. Your node then reaches everything Reticulum Network is connected to: its peers, the nodes it discovers and your other servers. The interfaces you set up in Nomad Network stay as they are.': 85,
+  'Reticulum Network': 86,
+  'Connect Nomad Network to the Reticulum Network service on this server. Saving restarts Nomad Network if it is running.': 87,
+  'Connected through Reticulum Network': 88,
+  'Reticulum Network is not installed on this server. Install it, or turn off Connect to Reticulum Network.': 89,
 } as const
 
 /**

@@ -1,7 +1,15 @@
+import { rnsConfig } from './fileModels/rnsConfig'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
-import { rnsPort, ttydCommand, ttydPort } from './utils'
+import {
+  hubSectionName,
+  reticulumHub,
+  rnsPort,
+  setInterfaceSection,
+  ttydCommand,
+  ttydPort,
+} from './utils'
 import { prepareWebsite } from './website'
 
 export const main = sdk.setupMain(async ({ effects }) => {
@@ -15,6 +23,33 @@ export const main = sdk.setupMain(async ({ effects }) => {
         'The web terminal has no login of its own. Set a password before starting Nomad Network.',
       ),
     )
+
+  // ==================================
+  // Reticulum Network on this server
+  // ==================================
+  // One interface in the user's Reticulum config, kept in step with the
+  // switch and with Reticulum Network's bridge address; nothing else changes.
+  const useHub = !!(await storeJson.read((s) => s?.reticulumHub).const(effects))
+  const hubAddress = useHub
+    ? await sdk.host.getBridgeAddress(effects, reticulumHub).const()
+    : null
+  const config = await rnsConfig.read().once()
+  if (config !== null) {
+    const at = hubAddress?.lastIndexOf(':') ?? -1
+    const next = setInterfaceSection(
+      config,
+      hubSectionName,
+      hubAddress
+        ? {
+            type: 'TCPClientInterface',
+            enabled: 'yes',
+            target_host: hubAddress.slice(0, at),
+            target_port: hubAddress.slice(at + 1),
+          }
+        : null,
+    )
+    if (next !== config) await rnsConfig.write(effects, next)
+  }
 
   const site = await storeJson.read((s) => s?.site).const(effects)
   const { sub, siteDirs, health } = await prepareWebsite(
@@ -76,8 +111,29 @@ export const main = sdk.setupMain(async ({ effects }) => {
       requires: ['nomadnet'],
     })
 
-  if (!health) return daemons
-  return daemons.addHealthCheck('website', {
+  const withHub = !useHub
+    ? daemons
+    : daemons.addHealthCheck('reticulum-network', {
+        ready: {
+          display: i18n('Reticulum Network'),
+          fn: () =>
+            hubAddress
+              ? {
+                  result: 'success',
+                  message: i18n('Connected through Reticulum Network'),
+                }
+              : {
+                  result: 'failure',
+                  message: i18n(
+                    'Reticulum Network is not installed on this server. Install it, or turn off Connect to Reticulum Network.',
+                  ),
+                },
+        },
+        requires: ['nomadnet'],
+      })
+
+  if (!health) return withHub
+  return withHub.addHealthCheck('website', {
     ready: {
       display: i18n('Website'),
       gracePeriod: 0,

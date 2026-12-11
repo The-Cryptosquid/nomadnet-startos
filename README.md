@@ -87,17 +87,18 @@ No database server; LXMF keeps its state in SQLite and flat files under `.nomadn
 
 The package writes two upstream config files and its own `store.json`, all as raw text or JSON so that comments and keys it does not manage survive.
 
-- **`.reticulum/config`** (ConfigObj INI with nested `[[interface]]` sections). Written whole at install with `enable_transport = Yes`, `share_instance = Yes`, `discover_interfaces = Yes`, `autoconnect_discovered_interfaces = 3`, `panic_on_interface_error = No`, and one interface, `[[StartOS TCP Server]]` (`TCPServerInterface` on `0.0.0.0:4242`). Upstream's default `AutoInterface` is not included. After install the file belongs to the user and to Nomad Network's own **Interfaces** page; the package never rewrites it again except through **Reset Network Configuration**, which replaces it with the install-time content. Hand edits survive restarts and updates.
+- **`.reticulum/config`** (ConfigObj INI with nested `[[interface]]` sections). Written whole at install with `enable_transport = Yes`, `share_instance = Yes`, `discover_interfaces = Yes`, `autoconnect_discovered_interfaces = 3`, `panic_on_interface_error = No`, and one interface, `[[StartOS TCP Server]]` (`TCPServerInterface` on `0.0.0.0:4242`). Upstream's default `AutoInterface` is not included. After install the file belongs to the user and to Nomad Network's own **Interfaces** page; the package rewrites it whole only through **Reset Network Configuration**, which replaces it with the install-time content. The one exception is the `[[StartOS: Reticulum Network]]` interface: on every start, `main` adds it right under `[interfaces]` (a `TCPClientInterface` to Reticulum Network's bridge address) while **Reticulum Network** is on and that service is installed, and removes it otherwise, leaving every other line as it was. Hand edits survive restarts and updates.
 - **`.nomadnetwork/config`** (ConfigObj INI, single-level sections). Seeded at install from the installed version's own default config, with three keys changed: `[node] enable_node = yes`, `[node] disable_propagation = no`, and `[textui] glyphs = unicode` (a browser terminal has no Nerd Font). Afterwards two actions write it, each editing only its own `[node]` lines in place: **Node Settings** owns `enable_node`, `node_name`, `disable_propagation` and `message_storage_limit`; **Website Source** owns `pages_path`, `files_path`, `page_refresh_interval` and `file_refresh_interval` (it removes all four, then sets `pages_path = /mnt/nextexplorer/pages` and `page_refresh_interval`, plus the two files keys when a files folder is chosen; choosing Built-in leaves all four removed, which is upstream's default). Nothing is re-asserted on start; edits from the text UI's **Config** page survive until the owning action next runs.
-- **`store.json`** holds `uiPassword`, the credential the StartOS proxy enforces on the web terminal, and `site`, the Website Source choice (`local`, or `nextexplorer` with the pages folder, optional files folder and rescan minutes). `main` reads `site` and `uiPassword` reactively, so saving a different Website Source or setting a new password restarts the service. `main` refuses to start while `uiPassword` is unset.
+- **`store.json`** holds `uiPassword`, the credential the StartOS proxy enforces on the web terminal, `reticulumHub` (the **Reticulum Network** switch), and `site`, the Website Source choice (`local`, or `nextexplorer` with the pages folder, optional files folder and rescan minutes). `main` reads `site`, `reticulumHub` and `uiPassword` reactively, so saving a different Website Source or setting a new password restarts the service. `main` refuses to start while `uiPassword` is unset.
 
 If either config file is deleted, Nomad Network recreates its own upstream default on next start (for `.reticulum/config` that means `AutoInterface` only, no TCP server, transport off) — run **Reset Network Configuration** and **Node Settings** to restore the package's shape.
 
 ## Dependencies
 
-One optional dependency. Reticulum peers, including other Reticulum services on the same server, are reached over the network, not declared.
+Two optional dependencies. Other Reticulum peers, including Reticulum services on the same server, are reached over the network, not declared.
 
 - **NextExplorer** — optional, enabled only while **Website Source** is set to NextExplorer. Kind `exists`: only its files are needed, so it does not have to be running and no health checks are required. Its `data` volume is mounted read-only, one mount per chosen folder (`/mnt/nextexplorer/pages`, and `/mnt/nextexplorer/files` if set). Folder paths are relative to that volume, so they start with a NextExplorer location name, usually `Files`. A shared volume as the source needs no dependency.
+- **Reticulum Network** (`reticulum`, `>=1.6.2:3`) — optional, enabled only while the **Reticulum Network** action's switch is on. Kind `running`, no health checks required. Nomad Network connects to its peering port (host `peer-multi`, internal port 4242) at the bridge address from `sdk.host.getBridgeAddress`, read reactively, so installing, removing or re-addressing it restarts Nomad Network onto the new address. Reticulum Network is a transport node, so the node reaches everything it is connected to.
 
 ## Network Access and Interfaces
 
@@ -128,6 +129,7 @@ Five actions, all user-facing and all available whether the service is running o
 - **Set Web Terminal Password** (`set-password`; shown as "Reset Web Terminal Password" once a password exists). Run it at install (a task requires it) or whenever the password is lost. It generates a 32-character password, stores it in `store.json`, and the proxy gate switches to it immediately — the old password stops working, and the service restarts if it is running so ttyd takes the new one, which closes open web-terminal sessions for a few seconds. Returns username `admin` and the password (masked, copyable). Repeat-safe; every run replaces the password.
 - **Node Settings** (`node-settings`). Run it to name the node, stop or start hosting, turn the propagation node off or on, or cap the propagation store (default 2000 MB). It edits the four `[node]` keys listed in [File Models](#file-models) and restarts the service if it is running, which closes open web-terminal sessions for a few seconds. The form is prefilled from the file, so changes made from the text UI's Config page show up here. Repeat-safe. Fails with a message if the config file does not exist yet.
 - **Website Source** (`website-source`). Run it to serve the node's pages (and optionally its downloadable files) from folders managed in NextExplorer or in a shared volume granted to Nomad Network (a select of the granted volumes), or to switch back to the built-in folders. Before saving it tries a read-only mount of each chosen folder in a throwaway container and refuses with an error if any cannot be mounted. It rewrites the four site keys listed in [File Models](#file-models), stores the choice in `store.json`, and the service restarts if it is running and the choice changed. Repeat-safe; saving the same choice does nothing. Built-in pages and files are left untouched in `.nomadnetwork/storage/` and come back when switching back.
+- **Reticulum Network** (`reticulum-network`). One switch, Connect to Reticulum Network on This Server (off by default). Stored in `store.json`; saving restarts the service if it is running and the value changed. See [File Models](#file-models) for the interface it writes and [Dependencies](#dependencies). Repeat-safe.
 - **Reset Network Configuration** (`reset-network-config`). Run it when an interface change stops Nomad Network from starting (the health check shows it not running, and the log shows Reticulum failing on an interface), or to return to the package's network defaults. It overwrites `.reticulum/config` with the install-time content — every added interface is lost — and restarts the service if it is running. Identity, messages, pages and files are untouched. Repeat-safe.
 
 ## Tasks
@@ -143,6 +145,7 @@ Three checks always, and a fourth while Website Source is NextExplorer or a shar
 - **Nomad Network** (`nomadnet` daemon, 30 s grace). Runs `pgrep -f '/usr/local/bin/nomadnet$'` inside the container. Failure means the text UI process is not running at that moment. A failure lasting a few seconds is the UI restarting (someone pressed Quit, or it crashed); a failure that persists means it is crash-looping — read `.nomadnetwork/logfile`; a Reticulum interface error at startup is the usual cause, fixed by correcting the interface or running **Reset Network Configuration**.
 - **Web Terminal** (`terminal` daemon). TCP check on 7681. Fails only if ttyd is not listening; it starts after the `nomadnet` daemon is healthy.
 - **Reticulum TCP Server** (`rns-tcp`, 60 s grace). TCP check on 4242. Failure while Nomad Network is running means the Reticulum config has no TCP server on port 4242 — the user removed or renamed it, or the config was regenerated by upstream after deletion. Messaging over other interfaces can still work; inbound connections to the `rns` interface cannot.
+- **Reticulum Network** (`reticulum-network`, only while the switch is on; evaluated once per start). Passes when Reticulum Network's bridge address resolved, so the interface was written; fails when it is not installed (install it, or turn the switch off). It does not test the connection itself: a stopped Reticulum Network shows up only as reconnect attempts in `.nomadnetwork/logfile`.
 - **Website** (`website`, only while Website Source is NextExplorer or a shared volume; checked once per start). Reports whether the folders were mounted at startup, not whether hosting is enabled. When a folder cannot be mounted, the node serves its placeholder home page or offers no files from that folder. Check the path, availability and grant, then restart or change Website Source. A folder deleted while the service runs is not noticed until the next start.
 
 ## Backups and Restore
@@ -191,7 +194,7 @@ file_models:
   - main:/store.json
 startos_managed_env_vars:
   - HOME
-dependencies: [nextexplorer (optional, exists)]
+dependencies: [nextexplorer (optional, exists), reticulum (optional, running)]
 shared_volumes: optional, Read, for Website Source
 interfaces:
   terminal: { type: ui, port: 7681 }
@@ -201,6 +204,7 @@ actions:
   - set-password
   - node-settings
   - website-source
+  - reticulum-network
   - reset-network-config
 tasks:
   - { action: set-password, severity: critical }
@@ -208,5 +212,6 @@ health_checks:
   - nomadnet
   - terminal
   - rns-tcp
+  - reticulum-network # only while its switch is on
   - website # only while Website Source is NextExplorer or a shared volume
 ```

@@ -43,6 +43,8 @@ const shape = z.looseObject({
   uiPassword: z.string().optional().catch(undefined),
   // Where the node's pages and files come from (actions/websiteSource.ts).
   site: siteShape,
+  // Connect to Reticulum Network on this server (actions/reticulumNetwork.ts).
+  reticulumHub: z.boolean().catch(false),
 })
 
 export type Site = z.infer<typeof siteShape>

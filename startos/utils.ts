@@ -215,3 +215,52 @@ export const ttydCommand = (password: string): T.CommandType => [
   '-t',
   'nomadnet',
 ]
+
+// Reticulum Network on this server: its peering port's stable contract
+// (reticulum-startos, host 'peer-multi', internal port 4242).
+export const reticulumHub = {
+  packageId: 'reticulum',
+  hostId: 'peer-multi',
+  internalPort: 4242,
+} as const
+
+// The one interface the package writes into the user's Reticulum config.
+export const hubSectionName = 'StartOS: Reticulum Network'
+
+/**
+ * Puts `[[name]]` with `body` under `[interfaces]`, replacing an existing one,
+ * or removes it when `body` is null. Every other line stays as it was.
+ */
+export function setInterfaceSection(
+  text: string,
+  name: string,
+  body: Record<string, string> | null,
+): string {
+  const lines = text.split('\n')
+  const header = (l: string) => l.trim() === `[[${name}]]`
+  const start = lines.findIndex(header)
+  if (start !== -1) {
+    // The section is its header and the key = value lines under it; a comment
+    // or blank line after them belongs to whatever follows.
+    let end = start + 1
+    while (end < lines.length && /^\s*[A-Za-z0-9_]+\s*=/.test(lines[end])) end++
+    // Also take the blank line written before the header.
+    const from = start > 0 && lines[start - 1].trim() === '' ? start - 1 : start
+    lines.splice(from, end - from)
+  }
+  if (body) {
+    const section = [
+      `  [[${name}]]`,
+      ...Object.entries(body).map(([k, v]) => `    ${k} = ${v}`),
+      '',
+    ]
+    let at = lines.findIndex((l) => l.trim() === '[interfaces]')
+    if (at === -1) {
+      if (lines.length && lines[lines.length - 1].trim() !== '') lines.push('')
+      lines.push('[interfaces]')
+      at = lines.length - 1
+    }
+    lines.splice(at + 1, 0, '', ...section.slice(0, -1))
+  }
+  return lines.join('\n')
+}

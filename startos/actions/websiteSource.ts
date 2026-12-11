@@ -293,7 +293,7 @@ export const websiteSource = sdk.Action.withInput(
     await nomadnetConfig.write(effects, websiteConfig(config, site))
     const store = await storeJson.read().once()
     // Written whole, not merged, so switching back to Built-in drops the folders.
-    await storeJson.write(effects, { ...store, site })
+    await storeJson.write(effects, { reticulumHub: false, ...store, site })
     return null
   },
 )
