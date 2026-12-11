@@ -13,7 +13,7 @@ Nomad Network is an encrypted, off-grid mesh communicator and page-hosting node 
 
 Upstream has no hosted service; the alternative is running the terminal application on a personal computer. The StartOS node differs from that in five ways:
 
-- **It hosts a website on the Reticulum network.** The node serves its pages and files to anyone on the network for as long as the server is running, with no personal computer left on. The site comes from the node's own pages folder, or from NextExplorer folders chosen with **Website Source**.
+- **It hosts a website on the Reticulum network.** The node serves its pages and files to anyone on the network for as long as the server is running, with no personal computer left on. The site comes from the node's own pages folder, or from NextExplorer or shared-volume folders chosen with **Website Source**.
 - **The node stays online.** It runs whenever the server does, so messages keep arriving and it keeps routing for connected devices while personal computers are asleep or offline.
 - **It holds messages for offline peers.** As a propagation node, it stores encrypted LXMF messages for the user and their peers until they come back online.
 - **Any browser opens it.** The text UI is served through a password-protected web terminal, so a phone or laptop reaches the same session without installing Nomad Network.
@@ -59,6 +59,8 @@ One subcontainer, `nomadnet-sub`, runs both daemons, because ttyd reaches the tm
 
 When **Website Source** is set to NextExplorer, the chosen NextExplorer folders are mounted read-only into `nomadnet-sub` at `/mnt/nextexplorer/pages` and `/mnt/nextexplorer/files`, and `nomadnet-session` creates an empty folder at any of those paths that could not be mounted, so Nomad Network starts (serving an empty site) instead of crashing on a missing `pages_path`.
 
+When it is set to a shared volume (the manifest declares `sharedVolumes: true`; any grant, Read is enough), the chosen folders of that volume are mounted read-only at the same two paths, with `mountSharedVolume`. Main reads the grants with `.const()`, so a revoked, reconnected or renamed volume restarts it; before mounting it checks, with a read-only `tryMountSharedVolume` of the volume root in a throwaway subcontainer, that the volume is online and each folder exists. A folder that is missing, or a volume that is revoked or offline, is not mounted and the node serves an empty site, as above; the site returns by itself when the volume does.
+
 To inspect a running install: `start-cli package attach nomadnet -n nomadnet-sub -- rnstatus` (Reticulum interface status, through the shared instance), or `-- tail -50 /data/.nomadnetwork/logfile`.
 
 ## Volume and Data Layout
@@ -77,7 +79,7 @@ Everything lives on one volume, `main`, mounted at `/data`.
 | `.reticulum/storage/`         | Transport identity, path tables, known destinations                                              |
 | `Downloads/`                  | Files saved from pages and messages                                                              |
 
-NextExplorer folders used by **Website Source** are not on this volume; they stay in NextExplorer's `data` volume and are only mounted read-only.
+NextExplorer and shared-volume folders used by **Website Source** are not on this volume; they stay where they are and are only mounted read-only.
 
 No database server; LXMF keeps its state in SQLite and flat files under `.nomadnetwork/storage/lxmf`.
 
@@ -95,7 +97,7 @@ If either config file is deleted, Nomad Network recreates its own upstream defau
 
 One optional dependency. Reticulum peers, including other Reticulum services on the same server, are reached over the network, not declared.
 
-- **NextExplorer** — optional, enabled only while **Website Source** is set to NextExplorer. Kind `exists`: only its files are needed, so it does not have to be running and no health checks are required. Its `data` volume is mounted read-only, one mount per chosen folder (`/mnt/nextexplorer/pages`, and `/mnt/nextexplorer/files` if set). Folder paths are relative to that volume, so they start with a NextExplorer location name, usually `Files`.
+- **NextExplorer** — optional, enabled only while **Website Source** is set to NextExplorer. Kind `exists`: only its files are needed, so it does not have to be running and no health checks are required. Its `data` volume is mounted read-only, one mount per chosen folder (`/mnt/nextexplorer/pages`, and `/mnt/nextexplorer/files` if set). Folder paths are relative to that volume, so they start with a NextExplorer location name, usually `Files`. A shared volume as the source needs no dependency.
 
 ## Network Access and Interfaces
 
@@ -125,7 +127,7 @@ Five actions, all user-facing and all available whether the service is running o
 - **Node Information** (`node-info`). Run it to see and copy the user's own addresses without opening the text UI. Read-only: in a throwaway container with the `main` volume mounted read-only, it loads `.nomadnetwork/storage/identity` and derives the destination hashes Nomad Network uses — `lxmf.delivery` (LXMF address), `nomadnetwork.node` (node address) and `lxmf.propagation` (propagation node address) — and reads the display name from the msgpack file `.nomadnetwork/storage/peersettings` (or its `.bak`; `Anonymous Peer` if neither exists). The node name comes from `[node] node_name`, falling back to upstream's `<display name>'s Node`. Returns display name and LXMF address always; node name and node address only while `enable_node` is true; the propagation address only while `disable_propagation` is also false (upstream starts the propagation node only on a hosting node). Values are copyable. Fails with a message if the identity file does not exist yet (the service has never started). Repeat-safe.
 - **Set Web Terminal Password** (`set-password`; shown as "Reset Web Terminal Password" once a password exists). Run it at install (a task requires it) or whenever the password is lost. It generates a 32-character password, stores it in `store.json`, and the proxy gate switches to it immediately — the old password stops working, and the service restarts if it is running so ttyd takes the new one, which closes open web-terminal sessions for a few seconds. Returns username `admin` and the password (masked, copyable). Repeat-safe; every run replaces the password.
 - **Node Settings** (`node-settings`). Run it to name the node, stop or start hosting, turn the propagation node off or on, or cap the propagation store (default 2000 MB). It edits the four `[node]` keys listed in [File Models](#file-models) and restarts the service if it is running, which closes open web-terminal sessions for a few seconds. The form is prefilled from the file, so changes made from the text UI's Config page show up here. Repeat-safe. Fails with a message if the config file does not exist yet.
-- **Website Source** (`website-source`). Run it to serve the node's pages (and optionally its downloadable files) from folders managed in NextExplorer, or to switch back to the built-in folders. Before saving it checks with a throwaway read-only mount that NextExplorer is installed and every chosen folder exists, and refuses with an error otherwise. It rewrites the four site keys listed in [File Models](#file-models), stores the choice in `store.json`, and the service restarts if it is running and the choice changed. Repeat-safe; saving the same choice does nothing. Built-in pages and files are left untouched in `.nomadnetwork/storage/` and come back when switching back.
+- **Website Source** (`website-source`). Run it to serve the node's pages (and optionally its downloadable files) from folders managed in NextExplorer or in a shared volume granted to Nomad Network (a select of the granted volumes), or to switch back to the built-in folders. Before saving it checks with a throwaway read-only mount that NextExplorer is installed, or the shared volume is online, and every chosen folder exists, and refuses with an error otherwise. It rewrites the four site keys listed in [File Models](#file-models), stores the choice in `store.json`, and the service restarts if it is running and the choice changed. Repeat-safe; saving the same choice does nothing. Built-in pages and files are left untouched in `.nomadnetwork/storage/` and come back when switching back.
 - **Reset Network Configuration** (`reset-network-config`). Run it when an interface change stops Nomad Network from starting (the health check shows it not running, and the log shows Reticulum failing on an interface), or to return to the package's network defaults. It overwrites `.reticulum/config` with the install-time content — every added interface is lost — and restarts the service if it is running. Identity, messages, pages and files are untouched. Repeat-safe.
 
 ## Tasks
@@ -136,12 +138,12 @@ One task.
 
 ## Health Checks
 
-Three checks always, and a fourth while Website Source is NextExplorer.
+Three checks always, and a fourth while Website Source is NextExplorer or a shared volume.
 
 - **Nomad Network** (`nomadnet` daemon, 30 s grace). Runs `pgrep -f '/usr/local/bin/nomadnet$'` inside the container. Failure means the text UI process is not running at that moment. A failure lasting a few seconds is the UI restarting (someone pressed Quit, or it crashed); a failure that persists means it is crash-looping — read `.nomadnetwork/logfile`; a Reticulum interface error at startup is the usual cause, fixed by correcting the interface or running **Reset Network Configuration**.
 - **Web Terminal** (`terminal` daemon). TCP check on 7681. Fails only if ttyd is not listening; it starts after the `nomadnet` daemon is healthy.
 - **Reticulum TCP Server** (`rns-tcp`, 60 s grace). TCP check on 4242. Failure while Nomad Network is running means the Reticulum config has no TCP server on port 4242 — the user removed or renamed it, or the config was regenerated by upstream after deletion. Messaging over other interfaces can still work; inbound connections to the `rns` interface cannot.
-- **Website** (`website`, only while Website Source is NextExplorer; checked once per start). Reports the NextExplorer folder being served. It fails when, at the last start, NextExplorer was not installed or a chosen folder did not exist: that folder was not mounted, so the node serves an empty site (Nomad Network's placeholder home page) or offers no files. Create the folder in NextExplorer (or install it) and restart, or change Website Source. A folder deleted while the service runs is not noticed until the next start.
+- **Website** (`website`, only while Website Source is NextExplorer or a shared volume; checked once per start). Reports the folder being served. It fails when, at the last start, NextExplorer was not installed, the shared volume was revoked or offline, or a chosen folder did not exist: that folder was not mounted, so the node serves an empty site (Nomad Network's placeholder home page) or offers no files. Create the folder in NextExplorer (or install it) and restart, or change Website Source. A folder deleted while the service runs is not noticed until the next start.
 
 ## Backups and Restore
 
@@ -152,7 +154,7 @@ Excluded:
 - `.nomadnetwork/storage/lxmf/messagestore/` — the propagation node's store of messages held for other peers. Messages waiting there for the user's own devices are lost on restore too.
 - `.nomadnetwork/storage/cache/` and `.reticulum/storage/cache/` — page, image and announce caches, rebuilt from the network.
 
-NextExplorer folders used by Website Source are never part of this package's backup; NextExplorer backs up its own data. A restore brings back the Website Source choice, so the site reappears once NextExplorer and those folders exist again.
+NextExplorer folders used by Website Source are never part of this package's backup; NextExplorer backs up its own data, and a shared volume is its own item in StartOS backups. A restore brings back the Website Source choice, so the site reappears once NextExplorer and those folders exist again. A restored shared volume is a new copy with a new id and no grants: grant it to Nomad Network and choose it in Website Source again.
 
 After a restore the node comes back with the same addresses. Path tables age out and are relearned from announces; no manual step is needed.
 
@@ -164,7 +166,7 @@ After a restore the node comes back with the same addresses. Path tables age out
 4. No peers are pre-configured; the node is isolated until the user adds one.
 5. Nomad Network's log goes to `.nomadnetwork/logfile`, not to the StartOS service log, because the text UI owns the terminal.
 6. Nerd Font glyphs are switched to plain Unicode, since the browser terminal has no Nerd Font.
-7. Pages served from NextExplorer are read-only to Nomad Network: edit them in NextExplorer. The text UI's **My Node** editor can open them but cannot save. Pages added or removed in NextExplorer appear after the rescan interval; edits to existing pages are read on every request.
+7. Pages served from NextExplorer or a shared volume are read-only to Nomad Network: edit them in NextExplorer or wherever the volume is managed. The text UI's **My Node** editor can open them but cannot save. Pages added or removed in NextExplorer appear after the rescan interval; edits to existing pages are read on every request.
 8. Dynamic pages (executable files) run only if the file has its executable bit set; keep them in the built-in pages folder if you need them.
 9. Upstream is a public mirror that does not take issues or offer support; bugs in Nomad Network itself have nowhere to be reported.
 
@@ -190,6 +192,7 @@ file_models:
 startos_managed_env_vars:
   - HOME
 dependencies: [nextexplorer (optional, exists)]
+shared_volumes: optional, Read, for Website Source
 interfaces:
   terminal: { type: ui, port: 7681 }
   rns: { type: p2p, port: 4242 }
@@ -205,5 +208,5 @@ health_checks:
   - nomadnet
   - terminal
   - rns-tcp
-  - website # only while Website Source is NextExplorer
+  - website # only while Website Source is NextExplorer or a shared volume
 ```

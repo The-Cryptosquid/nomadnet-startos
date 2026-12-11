@@ -54,7 +54,7 @@ const dict = {
   // website source (actions/websiteSource.ts, main.ts)
   'Must be a folder path such as Files/nomadnet/pages': 39,
   Source: 40,
-  "Where your node's pages and files come from.\n- Built-in: folders inside Nomad Network, edited from My Node in the Web Terminal\n- NextExplorer: folders you manage in NextExplorer, served read-only and never copied": 41,
+  "Where your node's pages and files come from.\n- Built-in: folders inside Nomad Network, edited from My Node in the Web Terminal\n- NextExplorer: folders you manage in NextExplorer, served read-only and never copied\n- Shared volume: folders in a shared volume (a folder on the server, an attached drive or a network share), served read-only and never copied": 41,
   'Built-in': 42,
   NextExplorer: 43,
   'Pages Folder': 44,
@@ -64,7 +64,7 @@ const dict = {
   'Rescan Interval': 48,
   'How often Nomad Network looks for pages and files you added or removed in NextExplorer. Edits to a page that already exists are read fresh on every request.': 49,
   'Website Source': 50,
-  "Serve your node's pages and files from NextExplorer instead of the built-in folders. Changing it restarts Nomad Network if it is running.": 51,
+  "Serve your node's pages and files from NextExplorer or a shared volume instead of the built-in folders. Changing it restarts Nomad Network if it is running.": 51,
   'NextExplorer is not installed. Install it, then try again.': 52,
   'The folder "${folder}" was not found in NextExplorer. Create it there, or check the path.': 53,
   'The folder "${folder}" was not found in NextExplorer, so nothing from it is served. Create it there and restart Nomad Network, or change Website Source.': 54,
@@ -85,6 +85,20 @@ const dict = {
   'Propagation Node Address': 68,
   'Set this as the propagation node on your other devices so they collect messages that arrived while they were offline.': 69,
   'Hosting is off, so your node and propagation node are not running. Turn hosting on with Node Settings.': 70,
+  // shared volumes (actions/websiteSource.ts, main.ts)
+  'Shared volume': 71,
+  Volume: 72,
+  'A shared volume granted to Nomad Network. Read access is enough: your node only reads it.': 73,
+  "No shared volume is granted to Nomad Network. Grant one on Nomad Network's Shared Volumes page in StartOS, then run this action again.": 74,
+  'The folder in the shared volume holding your pages, such as nomadnet/pages. Put your home page in it as index.mu.': 75,
+  'Optional. A folder in the shared volume whose files your node offers for download. Leave empty to keep the built-in files folder.': 76,
+  'How often Nomad Network looks for pages and files you added or removed in the shared volume. Edits to a page that already exists are read fresh on every request.': 77,
+  'The shared volume ${volume} is offline. Reconnect its drive or network share, then try again.': 78,
+  'The folder "${folder}" was not found in the shared volume ${volume}. Create it there, or check the path.': 79,
+  "The shared volume ${volume} is no longer granted to Nomad Network, so your node serves an empty site. Grant it again on Nomad Network's Shared Volumes page in StartOS, or change Website Source.": 80,
+  'The shared volume ${volume} is offline, so your node serves an empty site. It is served again once its drive or network share is back.': 81,
+  'The folder "${folder}" was not found in the shared volume ${volume}, so nothing from it is served. Create it there and restart Nomad Network, or change Website Source.': 82,
+  'Serving pages from the shared volume ${volume}: ${folder}': 83,
 } as const
 
 /**

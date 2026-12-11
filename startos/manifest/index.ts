@@ -11,6 +11,8 @@ export const manifest = setupManifest({
   donationUrl: 'https://liberapay.com/Reticulum/',
   description: { short, long },
   volumes: ['main'],
+  // Lets the user grant a shared volume as the website source (read is enough).
+  sharedVolumes: true,
   images: {
     nomadnet: {
       source: { dockerBuild: {} },

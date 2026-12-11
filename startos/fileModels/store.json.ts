@@ -17,6 +17,19 @@ const siteShape = z
         refreshMinutes: z.number().int().min(1).catch(5),
       }),
     }),
+    // Folders in a StartOS shared volume granted to Nomad Network: the grant's
+    // stable id, its name when chosen (for messages; the live name wins when
+    // known) and the folders inside it.
+    z.looseObject({
+      selection: z.literal('shared'),
+      value: z.looseObject({
+        volumeId: z.string(),
+        volumeName: z.string(),
+        pagesFolder: z.string(),
+        filesFolder: z.string().nullable().catch(null),
+        refreshMinutes: z.number().int().min(1).catch(5),
+      }),
+    }),
   ])
   .catch(localSite)
 

@@ -66,6 +66,60 @@ export const canMountNextexplorer = (
     return false
   })
 
+/** Mounts a folder of a shared volume read-only (essential: fails if offline). */
+export const mountSharedFolder = (
+  mounts: ReturnType<typeof sdk.Mounts.of>,
+  volumeId: string,
+  folder: string,
+  mountpoint: string,
+) =>
+  mounts.mountSharedVolume({
+    id: volumeId,
+    subpath: folder,
+    mountpoint,
+    readonly: true,
+  })
+
+/**
+ * Which of `folders` exist in a shared volume, through a read-only mount of
+ * the volume root in a throwaway container; `null` if the volume cannot be
+ * mounted (offline, or no longer granted).
+ */
+export async function sharedFoldersPresent(
+  effects: T.Effects,
+  volumeId: string,
+  folders: string[],
+): Promise<Record<string, boolean> | null> {
+  try {
+    return await sdk.SubContainer.withTemp(
+      effects,
+      { imageId: 'nomadnet' },
+      sdk.Mounts.of(),
+      'check-shared-volume',
+      async (sub) => {
+        const mounted = await sub.tryMountSharedVolume({
+          id: volumeId,
+          mountpoint: '/mnt/check',
+          subpath: null,
+          readonly: true,
+        })
+        if (mounted.kind === 'unavailable') return null
+        const present: Record<string, boolean> = {}
+        for (const folder of folders) {
+          const res = await sub.exec(['test', '-d', `/mnt/check/${folder}`], {
+            user: 'root',
+          })
+          present[folder] = res.exitCode === 0
+        }
+        return present
+      },
+    )
+  } catch (e) {
+    console.warn(e)
+    return null
+  }
+}
+
 // "Files/nomadnet/pages/" and "/Files/nomadnet/pages" both mean the same folder.
 export const normalizeFolder = (folder: string) =>
   folder.trim().replace(/^\/+|\/+$/g, '')

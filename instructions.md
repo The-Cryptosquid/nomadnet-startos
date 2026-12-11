@@ -56,11 +56,22 @@ You can keep your pages in NextExplorer instead, and edit them there like any ot
 
 Edits to a page show up the next time someone opens it. New or deleted pages show up after the **Rescan Interval** you chose. Nomad Network only reads these folders, so the **My Node** editor can't save pages that live in NextExplorer. To go back to the built-in folders, run **Website Source** again and choose **Built-in**; your built-in pages are still there.
 
+### Hosting your site from a shared volume
+
+A shared volume is a folder on the server, an attached drive or a network share (NAS) that you manage in StartOS and can give to several services. You can serve your pages from one without installing NextExplorer.
+
+1. Open **System → Shared Volumes** and add the volume. Put your pages in a folder in it, for example `nomadnet/pages`, with your home page as `index.mu`. Optionally add a second folder for files to offer for download.
+2. On Nomad Network's **Shared Volumes** page, give Nomad Network **Read** access to it. Nomad Network only reads it.
+3. Run **Website Source**, choose **Shared volume**, pick the volume and enter the folder paths inside it, for example `nomadnet/pages`.
+4. Save. Nomad Network restarts and serves your pages from that folder.
+
+Edits and new pages show up as described above. If the drive or share goes offline, or you remove Nomad Network's access, your node keeps running but serves an empty site until the volume is back; the **Website** check on the service page says why. The volume is backed up on its own in StartOS backups, not with Nomad Network.
+
 ### Actions
 
 - **Node Information** — see and copy your display name, your LXMF address (for people to message you), and your node's name, address, and propagation node address.
 - **Node Settings** — set your node's name, turn hosting or the propagation node on or off, and cap how much disk space stored messages may use. Saving restarts Nomad Network if it is running, which briefly disconnects the Web Terminal.
-- **Website Source** — serve your pages and files from folders in NextExplorer, or switch back to the built-in folders.
+- **Website Source** — serve your pages and files from folders in NextExplorer or a shared volume, or switch back to the built-in folders.
 - **Reset Web Terminal Password** — generate a new password. The old one stops working right away, and Nomad Network restarts if it is running, which briefly disconnects the Web Terminal.
 - **Reset Network Configuration** — use this if an interface change stops Nomad Network from starting. It puts the default network settings back, removes every interface you added, and restarts. Your identity, conversations, pages, and files are kept.
 
