@@ -38,7 +38,7 @@ const dict = {
   'The name other peers see for your node. Leave empty to use your display name followed by "\'s Node".': 25,
   'Double quotation marks and line breaks are not allowed': 26,
   'Propagation Node': 27,
-  'Store encrypted messages for peers while they are offline, including your own phone or laptop. Requires Host a Node.': 28,
+  'Store encrypted messages for peers while they are offline, including your own phone or laptop. Off by default: a propagation node pairs with other propagation nodes and solves a proof of work for each one, which keeps every CPU core busy for a while. Requires Host a Node.': 28,
   'Propagation Storage Limit': 29,
   'The most disk space the propagation node uses for stored messages. When it is full, LXMF removes stored messages to make room.': 30,
   'Node Settings': 31,

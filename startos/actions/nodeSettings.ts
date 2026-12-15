@@ -36,9 +36,9 @@ const inputSpec = InputSpec.of({
   propagation: Value.toggle({
     name: i18n('Propagation Node'),
     description: i18n(
-      'Store encrypted messages for peers while they are offline, including your own phone or laptop. Requires Host a Node.',
+      'Store encrypted messages for peers while they are offline, including your own phone or laptop. Off by default: a propagation node pairs with other propagation nodes and solves a proof of work for each one, which keeps every CPU core busy for a while. Requires Host a Node.',
     ),
-    default: true,
+    default: false,
   }),
   storageLimit: Value.number({
     name: i18n('Propagation Storage Limit'),

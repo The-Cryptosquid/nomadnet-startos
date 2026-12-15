@@ -11,7 +11,8 @@ Nomad Network's full user guide is built into the program: open the Web Terminal
 
 - **Web Terminal** — Nomad Network's text interface in your browser: conversations, the page browser, your node's pages, live channels, and network interfaces. It keeps running when you close the tab, so your node stays online and messages keep arriving.
 - **Reticulum TCP Server** — an address your own phone, laptop, or a friend's node connects to, so they reach the mesh through your server.
-- Out of the box your server **hosts a node** (pages and files), acts as a **propagation node** (holds encrypted messages for you and your peers while you are offline), and **routes traffic** for devices that connect to it.
+- Out of the box your server **hosts a node** (pages and files) and **routes traffic** for devices that connect to it.
+- It can also act as a **propagation node**, holding encrypted messages for you and your peers while you are offline. This is off by default, as in Nomad Network itself: a propagation node pairs with other propagation nodes and solves a proof of work for each one, which keeps every CPU core busy for a while and spins up the fans. Turn it on in **Node Settings** if you want it.
 
 ## Getting set up
 
