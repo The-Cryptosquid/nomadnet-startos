@@ -33,7 +33,8 @@ curl -sL https://github.com/tsl0922/ttyd/releases/download/<tag>/SHA256SUMS | gr
    and `startos/actions/nodeSettings.ts` rely on: the module constant
    `nomadnet.NomadNetworkApp.__default_nomadnet_config__`, and the `[node]` keys
    `enable_node`, `node_name`, `disable_propagation`, `message_storage_limit`, and
-   `[textui] glyphs`.
+   `[textui] glyphs`. Confirm the default config still leaves propagation off on
+   fresh installs.
 
 For ttyd, set `TTYD_VERSION` and both `TTYD_SHA256_*` values from the release's
 `SHA256SUMS`.
